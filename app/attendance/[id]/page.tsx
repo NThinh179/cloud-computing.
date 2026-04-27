@@ -52,9 +52,7 @@ export default function AttendancePage() {
   const [loading, setLoading] = useState(true);
   const [todayDate, setTodayDate] = useState('');
   const [showComplaintModal, setShowComplaintModal] = useState(false);
-  const [showResponseModal, setShowResponseModal] = useState(false);
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
-  const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
   const [complaintReason, setComplaintReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -280,7 +278,14 @@ export default function AttendancePage() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50">
-                <tr><th className="px-6 py-3 text-left">STT</th><th className="px-6 py-3 text-left">Họ tên</th><th className="px-6 py-3 text-left">Email</th><th className="px-6 py-3 text-center">Trạng thái</th>{currentUserRole === 'teacher' && <th className="px-6 py-3 text-center">Điểm danh</th>}<th className="px-6 py-3 text-center">Khiếu nại</th></tr>
+                <tr>
+                  <th className="px-6 py-3 text-left">STT</th>
+                  <th className="px-6 py-3 text-left">Họ tên</th>
+                  <th className="px-6 py-3 text-left">Email</th>
+                  <th className="px-6 py-3 text-center">Trạng thái</th>
+                  {currentUserRole === 'teacher' && <th className="px-6 py-3 text-center">Điểm danh</th>}
+                  <th className="px-6 py-3 text-center">Khiếu nại</th>
+                </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
                 {students.map((student, idx) => {
@@ -318,7 +323,7 @@ export default function AttendancePage() {
                           )
                         )}
                         {currentUserRole === 'teacher' && complaint && complaint.status === 'pending' && (
-                          <span className="text-yellow-600 text-sm cursor-pointer hover:underline" onClick={() => alert(`Lý do: ${complaint.reason}`)}>⏳ Có khiếu nại</span>
+                          <span className="text-yellow-600 text-sm cursor-pointer hover:underline" onClick={() => alert('Lý do: ' + complaint.reason)}>⏳ Có khiếu nại</span>
                         )}
                         {currentUserRole === 'teacher' && complaint && complaint.status !== 'pending' && (
                           <span className={complaint.status === 'approved' ? 'text-green-600 text-sm' : 'text-red-600 text-sm'}>
