@@ -38,7 +38,6 @@ interface Complaint {
   status: 'pending' | 'approved' | 'rejected';
   teacherResponse?: string;
   createdAt: string;
-  updatedAt?: string;
 }
 
 export default function AttendancePage() {
@@ -57,7 +56,6 @@ export default function AttendancePage() {
   const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
   const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
   const [complaintReason, setComplaintReason] = useState('');
-  const [teacherResponse, setTeacherResponse] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -111,16 +109,9 @@ export default function AttendancePage() {
   const loadAttendance = async (date: string) => {
     try {
       const attendanceRef = collection(db, 'attendance');
-      const q = query(
-        attendanceRef, 
-        where('subjectId', '==', id),
-        where('date', '==', date)
-      );
+      const q = query(attendanceRef, where('subjectId', '==', id), where('date', '==', date));
       const snapshot = await getDocs(q);
-      const records = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      } as AttendanceRecord));
+      const records = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as AttendanceRecord));
       setAttendanceRecords(records);
     } catch (error) {
       console.error("Lỗi load điểm danh:", error);
@@ -132,10 +123,7 @@ export default function AttendancePage() {
       const complaintsRef = collection(db, 'complaints');
       const q = query(complaintsRef, where('subjectId', '==', id));
       const snapshot = await getDocs(q);
-      const complaintsList = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      } as Complaint));
+      const complaintsList = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Complaint));
       setComplaints(complaintsList);
     } catch (error) {
       console.error("Lỗi load khiếu nại:", error);
@@ -169,9 +157,7 @@ export default function AttendancePage() {
       if (existingRecord) {
         const recordRef = doc(db, 'attendance', existingRecord.id);
         await updateDoc(recordRef, { status });
-        setAttendanceRecords(prev => 
-          prev.map(r => r.studentId === studentId ? { ...r, status } : r)
-        );
+        setAttendanceRecords(prev => prev.map(r => r.studentId === studentId ? { ...r, status } : r));
       } else {
         const newRecord = {
           subjectId: id,
@@ -219,7 +205,7 @@ export default function AttendancePage() {
         createdAt: new Date().toISOString()
       });
 
-      alert('Đã gửi khiếu nại thành công! Giảng viên sẽ xem xét và phản hồi.');
+      alert('Đã gửi khiếu nại thành công!');
       setShowComplaintModal(false);
       setComplaintReason('');
       setSelectedStudent(null);
@@ -227,33 +213,6 @@ export default function AttendancePage() {
     } catch (error) {
       console.error("Lỗi gửi khiếu nại:", error);
       alert('Gửi khiếu nại thất bại');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleTeacherResponse = async () => {
-    if (!selectedComplaint || !teacherResponse.trim()) {
-      alert('Vui lòng nhập phản hồi');
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const complaintRef = doc(db, 'complaints', selectedComplaint.id);
-      await updateDoc(complaintRef, {
-        status: 'responded',
-        teacherResponse: teacherResponse,
-        updatedAt: new Date().toISOString()
-      });
-      alert('Đã gửi phản hồi đến sinh viên!');
-      setShowResponseModal(false);
-      setTeacherResponse('');
-      setSelectedComplaint(null);
-      await loadComplaints();
-    } catch (error) {
-      console.error("Lỗi gửi phản hồi:", error);
-      alert('Gửi phản hồi thất bại');
     } finally {
       setSubmitting(false);
     }
@@ -281,11 +240,7 @@ export default function AttendancePage() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">⏳ Đang tải...</div>
-      </div>
-    );
+    return <div className="min-h-screen flex items-center justify-center">⏳ Đang tải...</div>;
   }
 
   const currentUserRole = userData?.role;
@@ -296,20 +251,13 @@ export default function AttendancePage() {
       <header className="bg-white shadow-sm border-b sticky top-0 z-10">
         <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
           <div className="flex items-center gap-3">
-            <button onClick={() => router.push('/dashboard')} className="text-blue-600 hover:text-blue-700">
-              ← Quay lại
-            </button>
+            <button onClick={() => router.push('/dashboard')} className="text-blue-600">← Quay lại</button>
             <h1 className="text-xl font-bold text-blue-600">Điểm Danh</h1>
           </div>
-          
           <div className="flex items-center gap-4">
             <span className="text-sm text-gray-600">{userData?.name}</span>
-            <span className="text-xs text-gray-400 bg-gray-100 px-2 py-1 rounded">
-              {todayDate}
-            </span>
-            <button onClick={handleLogout} className="px-3 py-1 bg-red-500 text-white rounded-lg text-sm">
-              Đăng xuất
-            </button>
+            <span className="text-xs text-gray-400 bg-gray-100 px-2 py-1 rounded">{todayDate}</span>
+            <button onClick={handleLogout} className="px-3 py-1 bg-red-500 text-white rounded-lg text-sm">Đăng xuất</button>
           </div>
         </div>
       </header>
@@ -321,7 +269,6 @@ export default function AttendancePage() {
             <p className="text-gray-600">👨‍🏫 {subject.teacher}</p>
             <p className="text-gray-500">⏰ {subject.time}</p>
             <p className="text-gray-500">📍 {subject.room}</p>
-            <p className="text-gray-600 mt-2">📝 {subject.description}</p>
           </div>
         )}
 
@@ -333,140 +280,52 @@ export default function AttendancePage() {
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-600">STT</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-600">Họ tên</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-gray-600">Email</th>
-                  <th className="px-6 py-3 text-center text-sm font-semibold text-gray-600">Trạng thái</th>
-                  {currentUserRole === 'teacher' && (
-                    <th className="px-6 py-3 text-center text-sm font-semibold text-gray-600">Điểm danh</th>
-                  )}
-                  <th className="px-6 py-3 text-center text-sm font-semibold text-gray-600">Khiếu nại</th>
-                </tr>
+                <tr><th className="px-6 py-3 text-left">STT</th><th className="px-6 py-3 text-left">Họ tên</th><th className="px-6 py-3 text-left">Email</th><th className="px-6 py-3 text-center">Trạng thái</th>{currentUserRole === 'teacher' && <th className="px-6 py-3 text-center">Điểm danh</th>}<th className="px-6 py-3 text-center">Khiếu nại</th></tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {students.map((student, index) => {
+                {students.map((student, idx) => {
                   const status = getStudentStatus(student.id);
                   const complaint = getStudentComplaint(student.id);
                   const isCurrentStudent = student.id === currentStudentId;
                   
                   return (
                     <tr key={student.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 text-sm text-gray-600">{index + 1}</td>
+                      <td className="px-6 py-4">{idx + 1}</td>
                       <td className={`px-6 py-4 font-medium ${isCurrentStudent ? 'text-blue-600' : 'text-gray-800'}`}>
-                        {student.name}
-                        {isCurrentStudent && <span className="ml-2 text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full">Bạn</span>}
+                        {student.name} {isCurrentStudent && <span className="ml-2 text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full">Bạn</span>}
                       </td>
-                      <td className="px-6 py-4 text-sm text-gray-500">{student.email}</td>
-                      <td className={`px-6 py-4 text-center font-medium ${getStatusColor(status)}`}>
-                        {getStatusText(status)}
-                      </td>
+                      <td className="px-6 py-4 text-gray-500">{student.email}</td>
+                      <td className={`px-6 py-4 text-center font-medium ${getStatusColor(status)}`}>{getStatusText(status)}</td>
                       {currentUserRole === 'teacher' && (
                         <td className="px-6 py-4">
                           <div className="flex gap-2 justify-center">
-                            <button
-                              onClick={() => handleAttendance(student.id, 'present')}
-                              className={`px-3 py-1 rounded-lg text-sm font-medium transition ${
-                                status === 'present'
-                                  ? 'bg-green-500 text-white'
-                                  : 'bg-gray-200 text-gray-600 hover:bg-green-500 hover:text-white'
-                              }`}
-                            >
-                              ✅ Có mặt
-                            </button>
-                            <button
-                              onClick={() => handleAttendance(student.id, 'late')}
-                              className={`px-3 py-1 rounded-lg text-sm font-medium transition ${
-                                status === 'late'
-                                  ? 'bg-yellow-500 text-white'
-                                  : 'bg-gray-200 text-gray-600 hover:bg-yellow-500 hover:text-white'
-                              }`}
-                            >
-                              ⏰ Đi muộn
-                            </button>
-                            <button
-                              onClick={() => handleAttendance(student.id, 'absent')}
-                              className={`px-3 py-1 rounded-lg text-sm font-medium transition ${
-                                status === 'absent'
-                                  ? 'bg-red-500 text-white'
-                                  : 'bg-gray-200 text-gray-600 hover:bg-red-500 hover:text-white'
-                              }`}
-                            >
-                              ❌ Vắng
-                            </button>
+                            <button onClick={() => handleAttendance(student.id, 'present')} className={`px-3 py-1 rounded-lg text-sm ${status === 'present' ? 'bg-green-500 text-white' : 'bg-gray-200 hover:bg-green-500 hover:text-white'}`}>✅ Có mặt</button>
+                            <button onClick={() => handleAttendance(student.id, 'late')} className={`px-3 py-1 rounded-lg text-sm ${status === 'late' ? 'bg-yellow-500 text-white' : 'bg-gray-200 hover:bg-yellow-500 hover:text-white'}`}>⏰ Đi muộn</button>
+                            <button onClick={() => handleAttendance(student.id, 'absent')} className={`px-3 py-1 rounded-lg text-sm ${status === 'absent' ? 'bg-red-500 text-white' : 'bg-gray-200 hover:bg-red-500 hover:text-white'}`}>❌ Vắng</button>
                           </div>
                         </td>
                       )}
                       <td className="px-6 py-4 text-center">
-                        {/* Sinh viên: hiển thị nút khiếu nại hoặc trạng thái */}
                         {currentUserRole === 'student' && isCurrentStudent && (
-                          <>
-                            {!complaint ? (
-                              <button
-                                onClick={() => {
-                                  setSelectedStudent(student);
-                                  setShowComplaintModal(true);
-                                }}
-                                className="px-3 py-1 bg-orange-500 text-white rounded-lg hover:bg-orange-600 text-sm"
-                              >
-                                📝 Khiếu nại
-                              </button>
-                            ) : complaint.status === 'pending' ? (
-                              <div className="text-yellow-600 text-sm">
-                                ⏳ Đang chờ xử lý
-                              </div>
-                            ) : complaint.status === 'responded' ? (
-                              <div>
-                                <span className="text-green-600 text-sm">✅ Đã phản hồi</span>
-                                <button
-                                  onClick={() => {
-                                    setSelectedComplaint(complaint);
-                                    setShowResponseModal(true);
-                                  }}
-                                  className="ml-2 text-xs text-blue-500 hover:underline"
-                                >
-                                  Xem phản hồi
-                                </button>
-                              </div>
-                            ) : null}
-                          </>
+                          !complaint ? (
+                            <button onClick={() => { setSelectedStudent(student); setShowComplaintModal(true); }} className="px-3 py-1 bg-orange-500 text-white rounded-lg text-sm">📝 Khiếu nại</button>
+                          ) : complaint.status === 'pending' ? (
+                            <div className="text-yellow-600 text-sm">⏳ Đang chờ xử lý</div>
+                          ) : complaint.status === 'approved' ? (
+                            <span className="text-green-600 text-sm">✅ Đã giải quyết</span>
+                          ) : (
+                            <span className="text-red-600 text-sm">❌ Đã từ chối</span>
+                          )
                         )}
-                        
-                        {/* Giáo viên: hiển thị khiếu nại của sinh viên */}
-                        {currentUserRole === 'teacher' && complaint && (
-                          <div>
-                            {complaint.status === 'pending' ? (
-                              <button
-                                onClick={() => {
-                                  setSelectedComplaint(complaint);
-                                  setShowResponseModal(true);
-                                }}
-                                className="text-yellow-600 text-sm hover:underline flex items-center gap-1 mx-auto"
-                              >
-                                ⏳ Có khiếu nại
-                                <span className="bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5">!</span>
-                              </button>
-                            ) : complaint.status === 'responded' ? (
-                              <button
-                                onClick={() => {
-                                  setSelectedComplaint(complaint);
-                                  setShowResponseModal(true);
-                                }}
-                                className="text-green-600 text-sm hover:underline"
-                              >
-                                ✅ Đã phản hồi
-                              </button>
-                            ) : null}
-                          </div>
+                        {currentUserRole === 'teacher' && complaint && complaint.status === 'pending' && (
+                          <span className="text-yellow-600 text-sm cursor-pointer hover:underline" onClick={() => alert(`Lý do: ${complaint.reason}`)}>⏳ Có khiếu nại</span>
                         )}
-                        
-                        {currentUserRole === 'student' && !isCurrentStudent && (
-                          <span className="text-gray-400 text-sm">-</span>
+                        {currentUserRole === 'teacher' && complaint && complaint.status !== 'pending' && (
+                          <span className={complaint.status === 'approved' ? 'text-green-600 text-sm' : 'text-red-600 text-sm'}>
+                            {complaint.status === 'approved' ? '✅ Đã xử lý' : '❌ Đã từ chối'}
+                          </span>
                         )}
-                        
-                        {currentUserRole === 'teacher' && !complaint && (
-                          <span className="text-gray-400 text-sm">-</span>
-                        )}
+                        {((currentUserRole === 'student' && !isCurrentStudent) || (currentUserRole !== 'teacher' && !complaint)) && <span className="text-gray-400 text-sm">-</span>}
                       </td>
                     </tr>
                   );
@@ -474,171 +333,32 @@ export default function AttendancePage() {
               </tbody>
             </table>
           </div>
-          
-          {students.length === 0 && (
-            <div className="text-center py-12">
-              <p className="text-gray-500">Không có sinh viên nào</p>
-            </div>
-          )}
         </div>
-        
+
         <div className="mt-6 bg-white rounded-xl shadow-md p-4">
           <h4 className="font-semibold text-gray-700 mb-2">📊 Tổng kết hôm nay</h4>
           <div className="flex gap-4 text-sm">
-            <span className="text-green-600">
-              ✅ Có mặt: {students.filter(s => getStudentStatus(s.id) === 'present').length}
-            </span>
-            <span className="text-yellow-600">
-              ⏰ Đi muộn: {students.filter(s => getStudentStatus(s.id) === 'late').length}
-            </span>
-            <span className="text-red-600">
-              ❌ Vắng: {students.filter(s => getStudentStatus(s.id) === 'absent').length}
-            </span>
+            <span className="text-green-600">✅ Có mặt: {students.filter(s => getStudentStatus(s.id) === 'present').length}</span>
+            <span className="text-yellow-600">⏰ Đi muộn: {students.filter(s => getStudentStatus(s.id) === 'late').length}</span>
+            <span className="text-red-600">❌ Vắng: {students.filter(s => getStudentStatus(s.id) === 'absent').length}</span>
           </div>
         </div>
       </main>
 
-      <footer className="text-center py-6 text-gray-400 text-sm border-t bg-white mt-8">
-        Copyright © 2026 Phạm Ngọc Thịnh
-      </footer>
+      <footer className="text-center py-6 text-gray-400 text-sm border-t bg-white">Copyright © 2026 Phạm Ngọc Thịnh</footer>
 
-      {/* Modal khiếu nại cho sinh viên */}
       {showComplaintModal && selectedStudent && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
-            <div className="text-center mb-4">
-              <div className="text-5xl mb-2">📝</div>
-              <h2 className="text-2xl font-bold text-orange-600">Gửi khiếu nại</h2>
+          <div className="bg-white rounded-xl max-w-md w-full p-6">
+            <h2 className="text-2xl font-bold text-orange-600 mb-4">📝 Gửi khiếu nại</h2>
+            <div className="bg-orange-50 p-3 rounded mb-4">
+              <p><strong>Sinh viên:</strong> {selectedStudent.name}</p>
+              <p><strong>Môn học:</strong> {subject?.name}</p>
             </div>
-            
-            <div className="bg-orange-50 rounded-lg p-4 mb-4">
-              <p className="text-gray-700 mb-1">
-                <span className="font-semibold">👨‍🎓 Sinh viên:</span> {selectedStudent.name}
-              </p>
-              <p className="text-gray-700">
-                <span className="font-semibold">📚 Môn học:</span> {subject?.name}
-              </p>
-            </div>
-            
-            <div className="mb-4">
-              <label className="block text-gray-800 font-semibold mb-2">
-                📝 Lý do khiếu nại <span className="text-red-500">*</span>
-              </label>
-              <textarea
-                placeholder="Ví dụ: Tôi đã có mặt trong buổi học nhưng bị điểm danh vắng mặt. Xin cô/thầy xem xét lại."
-                value={complaintReason}
-                onChange={(e) => setComplaintReason(e.target.value)}
-                rows={5}
-                className="w-full px-4 py-3 bg-white border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 focus:outline-none text-gray-800 placeholder-gray-400 resize-none"
-              />
-            </div>
-            
+            <textarea placeholder="Nhập lý do khiếu nại..." rows={4} className="w-full p-3 border rounded-lg mb-4" value={complaintReason} onChange={(e) => setComplaintReason(e.target.value)} />
             <div className="flex gap-3">
-              <button
-                onClick={handleComplaint}
-                disabled={submitting}
-                className="flex-1 bg-orange-500 text-white py-2 rounded-lg font-semibold hover:bg-orange-600 transition disabled:opacity-50"
-              >
-                {submitting ? '⏳ Đang gửi...' : '📤 Gửi khiếu nại'}
-              </button>
-              <button
-                onClick={() => {
-                  setShowComplaintModal(false);
-                  setComplaintReason('');
-                  setSelectedStudent(null);
-                }}
-                className="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg font-semibold hover:bg-gray-300 transition"
-              >
-                Hủy bỏ
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Modal phản hồi khiếu nại (cho cả giáo viên và sinh viên) */}
-      {showResponseModal && selectedComplaint && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
-            <div className="text-center mb-4">
-              <div className="text-5xl mb-2">💬</div>
-              <h2 className="text-2xl font-bold text-blue-600">
-                {currentUserRole === 'teacher' ? 'Xử lý khiếu nại' : 'Phản hồi khiếu nại'}
-              </h2>
-            </div>
-            
-            <div className="bg-gray-50 rounded-lg p-4 mb-4">
-              <p className="text-gray-700 mb-1">
-                <span className="font-semibold">👨‍🎓 Sinh viên:</span> {selectedComplaint.studentName}
-              </p>
-              <p className="text-gray-700 mb-2">
-                <span className="font-semibold">📚 Môn học:</span> {selectedComplaint.subjectName}
-              </p>
-              <div className="bg-orange-50 p-3 rounded-lg mt-2">
-                <p className="text-sm text-gray-700">
-                  <span className="font-semibold">📝 Lý do khiếu nại:</span><br />
-                  {selectedComplaint.reason}
-                </p>
-              </div>
-              {selectedComplaint.teacherResponse && (
-                <div className="bg-blue-50 p-3 rounded-lg mt-2">
-                  <p className="text-sm text-gray-700">
-                    <span className="font-semibold">💬 Phản hồi từ giáo viên:</span><br />
-                    {selectedComplaint.teacherResponse}
-                  </p>
-                </div>
-              )}
-            </div>
-            
-            {currentUserRole === 'teacher' && selectedComplaint.status === 'pending' && (
-              <div className="mb-4">
-                <label className="block text-gray-800 font-semibold mb-2">
-                  💬 Phản hồi của giáo viên <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  placeholder="Nhập phản hồi của bạn về khiếu nại này..."
-                  value={teacherResponse}
-                  onChange={(e) => setTeacherResponse(e.target.value)}
-                  rows={4}
-                  className="w-full px-4 py-3 bg-white border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none text-gray-800 placeholder-gray-400 resize-none"
-                />
-              </div>
-            )}
-            
-            <div className="flex gap-3">
-              {currentUserRole === 'teacher' && selectedComplaint.status === 'pending' && (
-                <>
-                  <button
-                    onClick={handleTeacherResponse}
-                    disabled={submitting}
-                    className="flex-1 bg-blue-500 text-white py-2 rounded-lg font-semibold hover:bg-blue-600"
-                  >
-                    {submitting ? 'Đang gửi...' : '📤 Gửi phản hồi'}
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowResponseModal(false);
-                      setTeacherResponse('');
-                      setSelectedComplaint(null);
-                    }}
-                    className="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg font-semibold hover:bg-gray-300"
-                  >
-                    Đóng
-                  </button>
-                </>
-              )}
-              {(currentUserRole === 'student' || (currentUserRole === 'teacher' && selectedComplaint.status !== 'pending')) && (
-                <button
-                  onClick={() => {
-                    setShowResponseModal(false);
-                    setTeacherResponse('');
-                    setSelectedComplaint(null);
-                  }}
-                  className="flex-1 bg-gray-200 text-gray-700 py-2 rounded-lg font-semibold hover:bg-gray-300"
-                >
-                  Đóng
-                </button>
-              )}
+              <button onClick={handleComplaint} disabled={submitting} className="flex-1 bg-orange-500 text-white py-2 rounded-lg">Gửi</button>
+              <button onClick={() => setShowComplaintModal(false)} className="flex-1 bg-gray-300 py-2 rounded-lg">Hủy</button>
             </div>
           </div>
         </div>
